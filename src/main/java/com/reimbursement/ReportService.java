@@ -1,5 +1,6 @@
 package com.reimbursement;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,19 +33,28 @@ public class ReportService {
                 .toList();
     }
 
-    public java.math.BigDecimal totalReimbursementAmount() throws SQLException {
-        String sql = "SELECT COALESCE(SUM(amount), 0) AS total FROM reimbursement_claims "
-                + "WHERE status IN ('APPROVED', 'REIMBURSED')";
+    public BigDecimal totalApprovedAmount() throws SQLException {
+        return totalAmountForStatus(ClaimStatus.APPROVED);
+    }
+
+    public BigDecimal totalReimbursementAmount() throws SQLException {
+        return totalAmountForStatus(ClaimStatus.REIMBURSED);
+    }
+
+    private BigDecimal totalAmountForStatus(ClaimStatus status) throws SQLException {
+        String sql = "SELECT COALESCE(SUM(amount), 0) AS total FROM reimbursement_claims WHERE status = ?";
         try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            rs.next();
-            return rs.getBigDecimal("total");
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, status.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getBigDecimal("total");
+            }
         }
     }
 
-    private Map<Integer, java.math.BigDecimal> aggregate(String sql) throws SQLException {
-        Map<Integer, java.math.BigDecimal> report = new LinkedHashMap<>();
+    private Map<Integer, BigDecimal> aggregate(String sql) throws SQLException {
+        Map<Integer, BigDecimal> report = new LinkedHashMap<>();
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {

@@ -2,6 +2,7 @@ package com.reimbursement;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -32,41 +33,48 @@ public class ApprovalService {
     }
 
     private void transition(int claimId, ClaimStatus targetStatus, String remarks) throws SQLException {
-        ReimbursementClaim claim = claimDAO.getClaimById(claimId);
-        if (claim == null) throw new SQLException("Claim #" + claimId + " was not found.");
-        ClaimStatus current = claim.getClaimStatus();
-        if (!isValidTransition(current, targetStatus)) {
-            throw new SQLException("Invalid status transition: " + current + " -> " + targetStatus);
-        }
-
-        Connection con = DatabaseConnection.getConnection();
-        // Commit the status change and its audit record together, or roll both back.
-        try {
+        try (Connection con = DatabaseConnection.getConnection()) {
             con.setAutoCommit(false);
-            try (PreparedStatement statusUpdate = con.prepareStatement(
-                    "UPDATE reimbursement_claims SET status = ? WHERE claim_id = ?")) {
-                statusUpdate.setString(1, targetStatus.name());
-                statusUpdate.setInt(2, claimId);
-                statusUpdate.executeUpdate();
+            try {
+                ClaimStatus current;
+                try (PreparedStatement statusQuery = con.prepareStatement(
+                    "SELECT status FROM reimbursement_claims WHERE claim_id = ? FOR UPDATE")) {
+                    statusQuery.setInt(1, claimId);
+                    try (ResultSet result = statusQuery.executeQuery()) {
+                        if (!result.next()) throw new SQLException("Claim #" + claimId + " was not found.");
+                        current = ClaimStatus.valueOf(result.getString("status"));
+                    }
+                }
+                if (!isValidTransition(current, targetStatus)) {
+                    throw new SQLException("Invalid status transition: " + current + " -> " + targetStatus);
+                }
+                try (PreparedStatement update = con.prepareStatement(
+                        "UPDATE reimbursement_claims SET status = ? WHERE claim_id = ?")) {
+                    update.setString(1, targetStatus.name());
+                    update.setInt(2, claimId);
+                    update.executeUpdate();
+                }
+                try (PreparedStatement historyInsert = con.prepareStatement(
+                        "INSERT INTO claim_history (claim_id, previous_status, new_status, remarks) VALUES (?, ?, ?, ?)")) {
+                    historyInsert.setInt(1, claimId);
+                    historyInsert.setString(2, current.name());
+                    historyInsert.setString(3, targetStatus.name());
+                    historyInsert.setString(4, remarks);
+                    historyInsert.executeUpdate();
+                }
+                con.commit();
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    con.rollback();
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+                throw e;
             }
-            try (PreparedStatement historyInsert = con.prepareStatement(
-                    "INSERT INTO claim_history (claim_id, previous_status, new_status, remarks) VALUES (?, ?, ?, ?)")) {
-                historyInsert.setInt(1, claimId);
-                historyInsert.setString(2, current.name());
-                historyInsert.setString(3, targetStatus.name());
-                historyInsert.setString(4, remarks);
-                historyInsert.executeUpdate();
-            }
-            con.commit();
-        } catch (SQLException e) {
-            con.rollback();
-            throw e;
-        } finally {
-            con.close();
         }
     }
 
-    private boolean isValidTransition(ClaimStatus current, ClaimStatus target) {
+    static boolean isValidTransition(ClaimStatus current, ClaimStatus target) {
         return switch (target) {
             case UNDER_REVIEW -> current == ClaimStatus.SUBMITTED;
             case APPROVED, REJECTED -> current == ClaimStatus.SUBMITTED

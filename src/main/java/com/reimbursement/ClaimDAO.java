@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ClaimDAO {
-    public int submitClaim(ReimbursementClaim claim) throws SQLException {
+    public int submitClaim(ReimbursementClaim claim) throws SQLException, DuplicateClaimException {
         String sql = "INSERT INTO reimbursement_claims (employee_id, category_id, amount, expense_date, description, receipt_reference, status) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         // Bind input values separately so they are not treated as SQL code.
@@ -23,6 +23,11 @@ public class ClaimDAO {
                 if (keys.next()) return keys.getInt(1);
             }
             throw new SQLException("Claim was inserted but no claim ID was returned.");
+        } catch (SQLException e) {
+            if (e.getErrorCode() == 1062) {
+                throw new DuplicateClaimException("An identical claim has already been submitted.", e);
+            }
+            throw e;
         }
     }
 

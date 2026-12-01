@@ -184,7 +184,8 @@ public class Main {
         System.out.println("3. Pending claims");
         System.out.println("4. Approved claims");
         System.out.println("5. Rejected claims");
-        System.out.println("6. Total reimbursed/approved amount");
+        System.out.println("6. Approved and reimbursed totals");
+        System.out.println("7. Reimbursed claims");
         int choice = INPUT.readMenuChoice();
         try {
             switch (choice) {
@@ -199,7 +200,11 @@ public class Main {
                 case 3 -> REPORT_SERVICE.pendingClaims().forEach(System.out::println);
                 case 4 -> REPORT_SERVICE.claimsByStatus("APPROVED").forEach(System.out::println);
                 case 5 -> REPORT_SERVICE.claimsByStatus("REJECTED").forEach(System.out::println);
-                case 6 -> System.out.println("Total: " + REPORT_SERVICE.totalReimbursementAmount());
+                case 6 -> {
+                    System.out.println("Approved total: " + REPORT_SERVICE.totalApprovedAmount());
+                    System.out.println("Reimbursed total: " + REPORT_SERVICE.totalReimbursementAmount());
+                }
+                case 7 -> REPORT_SERVICE.claimsByStatus("REIMBURSED").forEach(System.out::println);
                 default -> System.out.println("Invalid report choice.");
             }
         } catch (SQLException e) {

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 public class ClaimValidator {
     public void validateRequiredFields(ReimbursementClaim claim)
             throws InvalidClaimException {
+        if (claim == null) throw new InvalidClaimException("Claim is required.");
         if (claim.getEmployeeId() <= 0) throw new InvalidClaimException("Employee ID is required.");
         if (claim.getCategoryId() <= 0) throw new InvalidClaimException("Category is required.");
         if (claim.getAmount() == null) throw new InvalidClaimException("Amount is required.");
@@ -28,7 +29,12 @@ public class ClaimValidator {
     }
 
     public void validateAmount(ReimbursementClaim claim, ReimbursementCategory category)
-            throws ClaimLimitExceededException {
+            throws InvalidClaimException, ClaimLimitExceededException {
+        if (claim == null) throw new InvalidClaimException("Claim is required.");
+        if (claim.getAmount() == null) throw new InvalidClaimException("Amount is required.");
+        validateCategory(category);
+        if (category.getMaximumLimit() == null)
+            throw new InvalidClaimException("Category limit is required.");
         if (claim.getAmount().compareTo(category.getMaximumLimit()) > 0) {
             throw new ClaimLimitExceededException(
                     "Claim amount exceeds the " + category.getCategoryName()
@@ -37,6 +43,7 @@ public class ClaimValidator {
     }
 
     public void validateDate(LocalDate expenseDate) throws InvalidClaimException {
+        if (expenseDate == null) throw new InvalidClaimException("Expense date is required.");
         if (expenseDate.isAfter(LocalDate.now()))
             throw new InvalidClaimException("Future expense dates are not allowed.");
     }

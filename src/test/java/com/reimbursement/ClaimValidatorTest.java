@@ -41,6 +41,29 @@ class ClaimValidatorTest {
     }
 
     @Test
+    void rejectsNullClaim() {
+        assertThrows(InvalidClaimException.class, () -> validator.validateRequiredFields(null));
+    }
+
+    @Test
+    void rejectsNullAmountInputs() {
+        ReimbursementCategory category = new ReimbursementCategory(
+                1, "Travel", new BigDecimal("5000"), "Travel");
+        assertThrows(InvalidClaimException.class, () -> validator.validateAmount(null, category));
+        assertThrows(InvalidClaimException.class, () -> validator.validateAmount(validClaim(), null));
+        ReimbursementClaim claim = validClaim();
+        claim.setAmount(null);
+        assertThrows(InvalidClaimException.class, () -> validator.validateAmount(claim, category));
+        category.setMaximumLimit(null);
+        assertThrows(InvalidClaimException.class, () -> validator.validateAmount(validClaim(), category));
+    }
+
+    @Test
+    void rejectsNullExpenseDate() {
+        assertThrows(InvalidClaimException.class, () -> validator.validateDate(null));
+    }
+
+    @Test
     void rejectsFutureDate() {
         assertThrows(InvalidClaimException.class,
                 () -> validator.validateDate(LocalDate.now().plusDays(1)));
