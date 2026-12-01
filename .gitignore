@@ -1,0 +1,9 @@
+target/
+.idea/
+.settings/
+.classpath
+.project
+*.class
+*.log
+.DS_Store
+src/main/resources/db.properties
