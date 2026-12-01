@@ -1,8 +1,5 @@
-package com.reimbursement.service;
+package com.reimbursement;
 
-import com.reimbursement.database.DatabaseConnection;
-import com.reimbursement.model.ReimbursementClaim;
-import com.reimbursement.dao.ClaimDAO;
 import java.sql.*;
 import java.util.LinkedHashMap;
 import java.util.List;

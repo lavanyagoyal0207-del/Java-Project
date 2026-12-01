@@ -1,4 +1,4 @@
-package com.reimbursement.util;
+package com.reimbursement;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

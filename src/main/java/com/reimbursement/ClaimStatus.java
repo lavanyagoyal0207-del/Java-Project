@@ -1,4 +1,4 @@
-package com.reimbursement.model;
+package com.reimbursement;
 
 public enum ClaimStatus {
     SUBMITTED,

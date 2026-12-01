@@ -1,11 +1,5 @@
-package com.reimbursement.service;
+package com.reimbursement;
 
-import com.reimbursement.dao.ClaimDAO;
-import com.reimbursement.dao.ClaimHistoryDAO;
-import com.reimbursement.database.DatabaseConnection;
-import com.reimbursement.model.ClaimHistory;
-import com.reimbursement.model.ClaimStatus;
-import com.reimbursement.model.ReimbursementClaim;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -82,7 +76,7 @@ public class ApprovalService {
         };
     }
 
-    public List<com.reimbursement.model.ClaimHistory> getHistory(int claimId) throws SQLException {
+    public List<ClaimHistory> getHistory(int claimId) throws SQLException {
         return historyDAO.getClaimHistory(claimId);
     }
 }

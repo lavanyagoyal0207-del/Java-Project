@@ -1,4 +1,4 @@
-package com.reimbursement.model;
+package com.reimbursement;
 
 import java.time.LocalDateTime;
 

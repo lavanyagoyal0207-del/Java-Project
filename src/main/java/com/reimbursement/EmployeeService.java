@@ -1,9 +1,5 @@
-package com.reimbursement.service;
+package com.reimbursement;
 
-import com.reimbursement.dao.DepartmentDAO;
-import com.reimbursement.dao.EmployeeDAO;
-import com.reimbursement.model.Department;
-import com.reimbursement.model.Employee;
 import java.sql.SQLException;
 import java.util.List;
 

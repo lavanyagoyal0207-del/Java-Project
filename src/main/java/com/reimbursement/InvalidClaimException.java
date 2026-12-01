@@ -1,4 +1,4 @@
-package com.reimbursement.exception;
+package com.reimbursement;
 
 public class InvalidClaimException extends Exception {
     public InvalidClaimException(String message) { super(message); }

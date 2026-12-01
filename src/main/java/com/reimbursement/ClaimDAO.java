@@ -1,8 +1,5 @@
-package com.reimbursement.dao;
+package com.reimbursement;
 
-import com.reimbursement.database.DatabaseConnection;
-import com.reimbursement.model.ClaimStatus;
-import com.reimbursement.model.ReimbursementClaim;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;

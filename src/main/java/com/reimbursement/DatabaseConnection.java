@@ -1,4 +1,4 @@
-package com.reimbursement.database;
+package com.reimbursement;
 
 import java.io.IOException;
 import java.io.InputStream;
