@@ -48,7 +48,18 @@ public class ClaimDAO {
     }
 
     public List<ReimbursementClaim> getAllClaims() throws SQLException {
-        return queryClaims("SELECT * FROM reimbursement_claims ORDER BY submitted_at DESC", null);
+        return queryClaims("SELECT * FROM reimbursement_claims ORDER BY submitted_at DESC");
+    }
+
+    public List<ReimbursementClaim> getClaimsByStatus(ClaimStatus status) throws SQLException {
+        return queryClaims("SELECT * FROM reimbursement_claims WHERE status = ? ORDER BY submitted_at DESC",
+                status.name());
+    }
+
+    public List<ReimbursementClaim> getPendingClaims() throws SQLException {
+        return queryClaims("SELECT * FROM reimbursement_claims "
+                + "WHERE status IN (?, ?) ORDER BY submitted_at DESC",
+                ClaimStatus.SUBMITTED.name(), ClaimStatus.UNDER_REVIEW.name());
     }
 
     public boolean updateClaimStatus(int claimId, ClaimStatus status) throws SQLException {
@@ -75,11 +86,13 @@ public class ClaimDAO {
         }
     }
 
-    private List<ReimbursementClaim> queryClaims(String sql, Integer employeeId) throws SQLException {
+    private List<ReimbursementClaim> queryClaims(String sql, Object... parameters) throws SQLException {
         List<ReimbursementClaim> claims = new ArrayList<>();
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            if (employeeId != null) ps.setInt(1, employeeId);
+            for (int i = 0; i < parameters.length; i++) {
+                ps.setObject(i + 1, parameters[i]);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) claims.add(mapClaim(rs));
             }

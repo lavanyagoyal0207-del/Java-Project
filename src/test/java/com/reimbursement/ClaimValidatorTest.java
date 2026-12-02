@@ -1,7 +1,9 @@
 package com.reimbursement;
-import org.junit.jupiter.api.Test;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
+
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,6 +22,30 @@ class ClaimValidatorTest {
     void rejectsZeroAmount() {
         ReimbursementClaim claim = validClaim();
         claim.setAmount(BigDecimal.ZERO);
+        assertThrows(InvalidClaimException.class, () -> validator.validateRequiredFields(claim));
+    }
+
+    @Test
+    void rejectsAmountsThatCannotBeStoredPrecisely() {
+        ReimbursementClaim claim = validClaim();
+        claim.setAmount(new BigDecimal("2000.001"));
+        assertThrows(InvalidClaimException.class, () -> validator.validateRequiredFields(claim));
+
+        claim.setAmount(new BigDecimal("100000000.00"));
+        assertThrows(InvalidClaimException.class, () -> validator.validateRequiredFields(claim));
+
+        claim.setAmount(new BigDecimal("2000.000"));
+        assertDoesNotThrow(() -> validator.validateRequiredFields(claim));
+    }
+
+    @Test
+    void rejectsDescriptionAndReceiptLongerThanDatabaseColumns() {
+        ReimbursementClaim claim = validClaim();
+        claim.setDescription("x".repeat(501));
+        assertThrows(InvalidClaimException.class, () -> validator.validateRequiredFields(claim));
+
+        claim.setDescription("Valid description");
+        claim.setReceiptReference("x".repeat(151));
         assertThrows(InvalidClaimException.class, () -> validator.validateRequiredFields(claim));
     }
 
@@ -55,6 +81,8 @@ class ClaimValidatorTest {
         claim.setAmount(null);
         assertThrows(InvalidClaimException.class, () -> validator.validateAmount(claim, category));
         category.setMaximumLimit(null);
+        assertThrows(InvalidClaimException.class, () -> validator.validateAmount(validClaim(), category));
+        category.setMaximumLimit(BigDecimal.ZERO);
         assertThrows(InvalidClaimException.class, () -> validator.validateAmount(validClaim(), category));
     }
 

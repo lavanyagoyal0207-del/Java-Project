@@ -9,28 +9,23 @@ import java.util.Map;
 public class ReportService {
     private final ClaimDAO claimDAO = new ClaimDAO();
 
-    public Map<Integer, java.math.BigDecimal> employeeWiseReport() throws SQLException {
+    public Map<Integer, BigDecimal> employeeWiseReport() throws SQLException {
         return aggregate("SELECT employee_id AS key_value, SUM(amount) AS total "
                 + "FROM reimbursement_claims GROUP BY employee_id");
     }
 
-    public Map<Integer, java.math.BigDecimal> departmentWiseReport() throws SQLException {
+    public Map<Integer, BigDecimal> departmentWiseReport() throws SQLException {
         return aggregate("SELECT e.department_id AS key_value, SUM(c.amount) AS total "
                 + "FROM reimbursement_claims c JOIN employees e ON c.employee_id = e.employee_id "
                 + "GROUP BY e.department_id");
     }
 
     public List<ReimbursementClaim> pendingClaims() throws SQLException {
-        return claimDAO.getAllClaims().stream()
-                .filter(c -> c.getClaimStatus().name().equals("SUBMITTED")
-                        || c.getClaimStatus().name().equals("UNDER_REVIEW"))
-                .toList();
+        return claimDAO.getPendingClaims();
     }
 
-    public List<ReimbursementClaim> claimsByStatus(String status) throws SQLException {
-        return claimDAO.getAllClaims().stream()
-                .filter(c -> c.getClaimStatus().name().equals(status))
-                .toList();
+    public List<ReimbursementClaim> claimsByStatus(ClaimStatus status) throws SQLException {
+        return claimDAO.getClaimsByStatus(status);
     }
 
     public BigDecimal totalApprovedAmount() throws SQLException {

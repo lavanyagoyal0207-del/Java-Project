@@ -2,7 +2,6 @@ package com.reimbursement;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Map;
 import java.util.Scanner;
 
 public class Main {
@@ -108,9 +107,7 @@ public class Main {
     private static void viewEmployeeClaims() {
         try {
             int employeeId = INPUT.readInt("Employee ID: ");
-            List<ReimbursementClaim> claims = CLAIM_SERVICE.getClaimsByEmployee(employeeId);
-            if (claims.isEmpty()) System.out.println("No claims found for this employee.");
-            else claims.forEach(System.out::println);
+            printClaims(CLAIM_SERVICE.getClaimsByEmployee(employeeId), "No claims found for this employee.");
         } catch (SQLException e) {
             printDatabaseError(e);
         }
@@ -118,12 +115,15 @@ public class Main {
 
     private static void viewAllClaims() {
         try {
-            List<ReimbursementClaim> claims = CLAIM_SERVICE.getAllClaims();
-            if (claims.isEmpty()) System.out.println("No claims found.");
-            else claims.forEach(System.out::println);
+            printClaims(CLAIM_SERVICE.getAllClaims(), "No claims found.");
         } catch (SQLException e) {
             printDatabaseError(e);
         }
+    }
+
+    private static void printClaims(List<ReimbursementClaim> claims, String emptyMessage) {
+        if (claims.isEmpty()) System.out.println(emptyMessage);
+        else claims.forEach(System.out::println);
     }
 
     private static void viewSubmittedClaims() {
@@ -189,22 +189,18 @@ public class Main {
         int choice = INPUT.readMenuChoice();
         try {
             switch (choice) {
-                case 1 -> {
-                    Map<Integer, java.math.BigDecimal> report = REPORT_SERVICE.employeeWiseReport();
-                    report.forEach((id, amount) -> System.out.println("Employee " + id + ": " + amount));
-                }
-                case 2 -> {
-                    Map<Integer, java.math.BigDecimal> report = REPORT_SERVICE.departmentWiseReport();
-                    report.forEach((id, amount) -> System.out.println("Department " + id + ": " + amount));
-                }
+                case 1 -> REPORT_SERVICE.employeeWiseReport()
+                        .forEach((id, amount) -> System.out.println("Employee " + id + ": " + amount));
+                case 2 -> REPORT_SERVICE.departmentWiseReport()
+                        .forEach((id, amount) -> System.out.println("Department " + id + ": " + amount));
                 case 3 -> REPORT_SERVICE.pendingClaims().forEach(System.out::println);
-                case 4 -> REPORT_SERVICE.claimsByStatus("APPROVED").forEach(System.out::println);
-                case 5 -> REPORT_SERVICE.claimsByStatus("REJECTED").forEach(System.out::println);
+                case 4 -> REPORT_SERVICE.claimsByStatus(ClaimStatus.APPROVED).forEach(System.out::println);
+                case 5 -> REPORT_SERVICE.claimsByStatus(ClaimStatus.REJECTED).forEach(System.out::println);
                 case 6 -> {
                     System.out.println("Approved total: " + REPORT_SERVICE.totalApprovedAmount());
                     System.out.println("Reimbursed total: " + REPORT_SERVICE.totalReimbursementAmount());
                 }
-                case 7 -> REPORT_SERVICE.claimsByStatus("REIMBURSED").forEach(System.out::println);
+                case 7 -> REPORT_SERVICE.claimsByStatus(ClaimStatus.REIMBURSED).forEach(System.out::println);
                 default -> System.out.println("Invalid report choice.");
             }
         } catch (SQLException e) {

@@ -11,9 +11,7 @@ public class ApprovalService {
     private final ClaimHistoryDAO historyDAO = new ClaimHistoryDAO();
 
     public List<ReimbursementClaim> getSubmittedClaims() throws SQLException {
-        return claimDAO.getAllClaims().stream()
-                .filter(claim -> claim.getClaimStatus() == ClaimStatus.SUBMITTED)
-                .toList();
+        return claimDAO.getClaimsByStatus(ClaimStatus.SUBMITTED);
     }
 
     public void moveToUnderReview(int claimId, String remarks) throws SQLException {
